@@ -587,7 +587,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         iBindingToolbarContent.buttonReload.setOnClickListener(this)
         iBindingToolbarContent.buttonFindInPage.setOnClickListener(this)
         iBindingToolbarContent.buttonClearCache.setOnClickListener(this)
-        setupNotepad()
+        try { setupNotepad() } catch (e: Exception) { Timber.e(e, "Notepad init error") }
     }
 
     /**

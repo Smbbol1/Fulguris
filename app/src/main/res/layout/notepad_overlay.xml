@@ -46,7 +46,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Pegar todo"
                 app:srcCompat="@drawable/ic_note_paste_all"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_replace_sel"
@@ -55,7 +55,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Reemplazar seleccion"
                 app:srcCompat="@drawable/ic_note_replace_sel"
-                app:tint="#FFC107" />
+                android:tint="#FFC107" />
 
             <ImageButton
                 android:id="@+id/btn_note_copy_all"
@@ -64,7 +64,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Copiar todo"
                 app:srcCompat="@drawable/ic_note_copy_all"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_select_all"
@@ -73,7 +73,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Seleccionar todo"
                 app:srcCompat="@drawable/ic_note_select_all"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_undo"
@@ -82,7 +82,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Deshacer"
                 app:srcCompat="@drawable/ic_note_undo"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_clear"
@@ -91,7 +91,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Limpiar"
                 app:srcCompat="@drawable/ic_note_clear"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_keyboard"
@@ -100,7 +100,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Teclado"
                 app:srcCompat="@drawable/ic_note_keyboard"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_palette"
@@ -109,7 +109,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Tema de color"
                 app:srcCompat="@drawable/ic_note_palette"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
             <ImageButton
                 android:id="@+id/btn_note_close"
@@ -118,7 +118,7 @@
                 android:layout_height="38dp"
                 android:contentDescription="Cerrar"
                 app:srcCompat="@drawable/ic_note_close"
-                app:tint="#9AA5B1" />
+                android:tint="#9AA5B1" />
 
         </LinearLayout>
     </HorizontalScrollView>
