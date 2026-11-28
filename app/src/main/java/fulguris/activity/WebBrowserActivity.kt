@@ -4014,7 +4014,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         val density = resources.displayMetrics.density
         val pad = (20 * density).toInt()
         val container = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
+            orientation = android.widget.android.widget.LinearLayout.VERTICAL
             setPadding(pad, (12 * density).toInt(), pad, (8 * density).toInt())
         }
 
@@ -4153,7 +4153,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         val density = resources.displayMetrics.density
         val pad = (16 * density).toInt()
         val editorContainer = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
+            orientation = android.widget.android.widget.LinearLayout.VERTICAL
             setPadding(pad, (12 * density).toInt(), pad, (4 * density).toInt())
         }
 
@@ -6547,7 +6547,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             .setTitle("Color del Bloc de Notas")
             .setItems(opciones) { _, which ->
                 if (which == 2) {
-                    val layout = android.widget.LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 24, 48, 8) }
+                    val layout = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 24, 48, 8) }
                     val inputBg = EditText(this).apply { hint = "Fondo HEX (ej. #1B2B34)" }
                     val inputTxt = EditText(this).apply { hint = "Texto HEX (ej. #CDD3DE)" }
                     layout.addView(inputBg); layout.addView(inputTxt)
