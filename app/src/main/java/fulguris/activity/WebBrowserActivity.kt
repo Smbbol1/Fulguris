@@ -4014,7 +4014,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         val density = resources.displayMetrics.density
         val pad = (20 * density).toInt()
         val container = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.android.widget.LinearLayout.VERTICAL
+            orientation = android.widget.LinearLayout.VERTICAL
             setPadding(pad, (12 * density).toInt(), pad, (8 * density).toInt())
         }
 
@@ -4153,7 +4153,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         val density = resources.displayMetrics.density
         val pad = (16 * density).toInt()
         val editorContainer = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.android.widget.LinearLayout.VERTICAL
+            orientation = android.widget.LinearLayout.VERTICAL
             setPadding(pad, (12 * density).toInt(), pad, (4 * density).toInt())
         }
 
