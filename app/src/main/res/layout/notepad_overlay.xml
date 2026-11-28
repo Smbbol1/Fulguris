@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://android.com"
-    xmlns:app="http://android.com">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 <LinearLayout
     android:id="@+id/notepad_container"
     android:layout_width="match_parent"
@@ -45,7 +46,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Pegar todo"
-                app:srcCompat="@drawable/ic_note_paste_all"
+                android:src="@drawable/ic_note_paste_all"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -54,7 +55,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Reemplazar seleccion"
-                app:srcCompat="@drawable/ic_note_replace_sel"
+                android:src="@drawable/ic_note_replace_sel"
                 android:tint="#FFC107" />
 
             <ImageButton
@@ -63,7 +64,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Copiar todo"
-                app:srcCompat="@drawable/ic_note_copy_all"
+                android:src="@drawable/ic_note_copy_all"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -72,7 +73,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Seleccionar todo"
-                app:srcCompat="@drawable/ic_note_select_all"
+                android:src="@drawable/ic_note_select_all"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -81,7 +82,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Deshacer"
-                app:srcCompat="@drawable/ic_note_undo"
+                android:src="@drawable/ic_note_undo"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -90,7 +91,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Limpiar"
-                app:srcCompat="@drawable/ic_note_clear"
+                android:src="@drawable/ic_note_clear"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -99,7 +100,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Teclado"
-                app:srcCompat="@drawable/ic_note_keyboard"
+                android:src="@drawable/ic_note_keyboard"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -108,7 +109,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Tema de color"
-                app:srcCompat="@drawable/ic_note_palette"
+                android:src="@drawable/ic_note_palette"
                 android:tint="#9AA5B1" />
 
             <ImageButton
@@ -117,7 +118,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="Cerrar"
-                app:srcCompat="@drawable/ic_note_close"
+                android:src="@drawable/ic_note_close"
                 android:tint="#9AA5B1" />
 
         </LinearLayout>
