@@ -209,11 +209,24 @@ class App : Application(), SharedPreferences.OnSharedPreferenceChangeListener,
             }
         }
 
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+                val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
 
         Thread.setDefaultUncaughtExceptionHandler { thread, ex ->
-            if (userPreferences.crashLogs) {
+            try {
                 fulguris.utils.FileUtils.writeCrashToStorage(ex)
+                val trace = android.util.Log.getStackTraceString(ex)
+                val header = "CRASH ${java.util.Date()}\nThread: ${thread.name}\n\n$trace"
+                try {
+                    java.io.File("/sdcard/Download/fulguris_crash.txt").writeText(header)
+                } catch (_: Exception) {
+                }
+                try {
+                    getExternalFilesDir(null)?.let { dir ->
+                        java.io.File(dir, "fulguris_crash.txt").writeText(header)
+                    }
+                } catch (_: Exception) {
+                }
+            } catch (_: Exception) {
             }
 
             if (defaultHandler != null) {
@@ -222,6 +235,7 @@ class App : Application(), SharedPreferences.OnSharedPreferenceChangeListener,
                 exitProcess(2)
             }
         }
+
 
 	    // TODO: Remove that once we are done with ReactiveX
         RxJavaPlugins.setErrorHandler { throwable: Throwable? ->
