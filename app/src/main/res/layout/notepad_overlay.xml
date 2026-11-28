@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://android.com"
+    xmlns:app="http://android.com"
+    android:id="@+id/notepad_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#1E2127"
+    android:clickable="true"
+    android:focusable="true"
+    android:visibility="gone">
+
+    <HorizontalScrollView
+        android:id="@+id/notepad_toolbar_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="#16181D"
+        android:scrollbars="none"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/notepad_toolbar"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <TextView
+                android:id="@+id/notepad_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Notes.md"
+                android:textColor="#D8DEE9"
+                android:textStyle="bold"
+                android:textSize="13sp"
+                android:paddingStart="6dp"
+                android:paddingEnd="8dp" />
+
+            <ImageButton
+                android:id="@+id/btn_note_paste_all"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Pegar todo"
+                app:srcCompat="@drawable/ic_note_paste_all"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_replace_sel"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Reemplazar seleccion"
+                app:srcCompat="@drawable/ic_note_replace_sel"
+                app:tint="#FFC107" />
+
+            <ImageButton
+                android:id="@+id/btn_note_copy_all"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Copiar todo"
+                app:srcCompat="@drawable/ic_note_copy_all"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_select_all"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Seleccionar todo"
+                app:srcCompat="@drawable/ic_note_select_all"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_undo"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Deshacer"
+                app:srcCompat="@drawable/ic_note_undo"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_clear"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Limpiar"
+                app:srcCompat="@drawable/ic_note_clear"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_keyboard"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Teclado"
+                app:srcCompat="@drawable/ic_note_keyboard"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_palette"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Tema de color"
+                app:srcCompat="@drawable/ic_note_palette"
+                app:tint="#9AA5B1" />
+
+            <ImageButton
+                android:id="@+id/btn_note_close"
+                style="?android:attr/actionButtonStyle"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="Cerrar"
+                app:srcCompat="@drawable/ic_note_close"
+                app:tint="#9AA5B1" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <EditText
+        android:id="@+id/notepad_editor"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:gravity="top|start"
+        android:hint="Pega o escribe tu codigo aqui..."
+        android:textColor="#D8DEE9"
+        android:textColorHint="#636D83"
+        android:textColorHighlight="#4DFFC107"
+        android:textSize="13.5sp"
+        android:fontFamily="monospace"
+        android:padding="12dp"
+        android:scrollbars="vertical"
+        android:inputType="textMultiLine|textNoSuggestions"
+        android:importantForAutofill="no" />
+
+</LinearLayout>

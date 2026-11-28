@@ -143,6 +143,9 @@
                                                                 android:importantForAccessibility="no" />
                                                         </FrameLayout>
 
+                            <include layout="@layout/notepad_overlay"
+                                android:id="@+id/notepadInclude" />
+
                             <include layout="@layout/touch_tab_switcher"
                                 android:id="@+id/fabInclude" />
 

@@ -309,6 +309,14 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     // field.
     private var iHideToolBarTimeoutRunnable: Runnable? = null
 
+    private var isNotepadKeyboardEnabled = false
+    private var savedNoteSelStart = 0
+    private var savedNoteSelEnd = 0
+    private var savedNoteScrollY = 0
+    private var notepadOriginalKeyListener: android.text.method.KeyListener? = null
+    private val notepadUndoHistory = ArrayDeque<String>()
+    private var isNotepadUndoInProgress = false
+
     // Settings
     private var crashReport = true
     private var analytics = true
@@ -579,6 +587,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         iBindingToolbarContent.buttonReload.setOnClickListener(this)
         iBindingToolbarContent.buttonFindInPage.setOnClickListener(this)
         iBindingToolbarContent.buttonClearCache.setOnClickListener(this)
+        setupNotepad()
     }
 
     /**
@@ -3348,6 +3357,10 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         Timber.i("setTabView")
         // A tab view is coming in: hide the no-tab empty state
         iBinding.emptyTabsView.isVisible = false
+        if (::iBinding.isInitialized && iBinding.notepadInclude.notepadContainer.isVisible) {
+            saveNotepadSelectionState()
+            toggleNotepad(false)
+        }
         if (lastTabView == aView) {
             Timber.d("setTabView: tab already set")
             return
@@ -3960,6 +3973,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             iBindingToolbarContent.buttonActionForward,
             iBindingToolbarContent.homeButton,
             iBindingToolbarContent.buttonFindInPage,
+            iBindingToolbarContent.buttonNotepad,
             iBindingToolbarContent.buttonMore,
             iBindingToolbarContent.buttonClearCache
         )
@@ -4435,7 +4449,9 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             return
         }
 
-        if (showingTabs()) {
+        if (::iBinding.isInitialized && iBinding.notepadInclude.notepadContainer.isVisible) {
+            toggleNotepad(false)
+        } else if (showingTabs()) {
             closePanelTabs()
         } else if (showingBookmarks()) {
             bookmarksView?.navigateBack()
@@ -4768,6 +4784,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         iBindingToolbarContent.buttonFindInPage.setColorFilter(currentToolBarTextColor)
         iBindingToolbarContent.buttonMore.setColorFilter(currentToolBarTextColor)
         iBindingToolbarContent.buttonReload.setColorFilter(currentToolBarTextColor)
+        iBindingToolbarContent.buttonNotepad.setColorFilter(currentToolBarTextColor)
         iBindingToolbarContent.buttonClearCache.setColorFilter(currentToolBarTextColor)
 
         // Pull to refresh spinner color also follow current theme
@@ -6366,6 +6383,191 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             .addToBackStack(null)
             .commit()
         return true;
+    }
+
+    private fun setupNotepad() {
+        val np = iBinding.notepadInclude
+        val editor = np.notepadEditor
+        val prefs = getSharedPreferences("fulguris_notepad_prefs", Context.MODE_PRIVATE)
+        notepadOriginalKeyListener = editor.keyListener
+        editor.setText(prefs.getString("note_text", "") ?: "")
+        applyNotepadTheme(prefs.getInt("note_theme", 0))
+        setNotepadKeyboardMode(false, showIme = false)
+
+        iBindingToolbarContent.buttonNotepad.setOnClickListener { toggleNotepad(!np.notepadContainer.isVisible) }
+        np.btnNoteClose.setOnClickListener { toggleNotepad(false) }
+        np.btnNoteKeyboard.setOnClickListener { setNotepadKeyboardMode(!isNotepadKeyboardEnabled, showIme = !isNotepadKeyboardEnabled) }
+
+        np.btnNotePasteAll.setOnClickListener {
+            val clip = clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (!clip.isNullOrEmpty()) {
+                pushNotepadUndo(editor.text.toString())
+                editor.setText(clip)
+                savedNoteSelStart = 0; savedNoteSelEnd = 0
+                editor.setSelection(0)
+                prefs.edit().putString("note_text", clip).apply()
+                showSnackbar("Portapapeles pegado")
+            }
+        }
+
+        np.btnNoteReplaceSel.setOnClickListener {
+            val clip = clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (clip.isNullOrEmpty()) { showSnackbar("Portapapeles vacio"); return@setOnClickListener }
+            val s = if (editor.hasSelection()) editor.selectionStart else savedNoteSelStart
+            val e = if (editor.hasSelection()) editor.selectionEnd else savedNoteSelEnd
+            val minI = minOf(s, e).coerceIn(0, editor.length())
+            val maxI = maxOf(s, e).coerceIn(0, editor.length())
+            pushNotepadUndo(editor.text.toString())
+            editor.text.replace(minI, maxI, clip)
+            val newEnd = (minI + clip.length).coerceIn(0, editor.length())
+            savedNoteSelStart = minI; savedNoteSelEnd = newEnd
+            editor.setSelection(minI, newEnd)
+            prefs.edit().putString("note_text", editor.text.toString()).apply()
+            showSnackbar("Seleccion reemplazada")
+        }
+
+        np.btnNoteCopyAll.setOnClickListener {
+            clipboardManager.copyToClipboard(editor.text.toString())
+            showSnackbar("Todo el codigo copiado")
+        }
+
+        np.btnNoteSelectAll.setOnClickListener {
+            editor.requestFocus(); editor.selectAll(); saveNotepadSelectionState()
+        }
+
+        np.btnNoteUndo.setOnClickListener {
+            if (notepadUndoHistory.isNotEmpty()) {
+                isNotepadUndoInProgress = true
+                val prev = notepadUndoHistory.removeLast()
+                editor.setText(prev)
+                prefs.edit().putString("note_text", prev).apply()
+                isNotepadUndoInProgress = false
+                showSnackbar("Deshecho")
+            }
+        }
+
+        np.btnNoteClear.setOnClickListener {
+            if (editor.text.isNotEmpty()) {
+                pushNotepadUndo(editor.text.toString())
+                editor.setText("")
+                savedNoteSelStart = 0; savedNoteSelEnd = 0
+                prefs.edit().putString("note_text", "").apply()
+                showSnackbar("Bloc limpiado")
+            }
+        }
+
+        np.btnNotePalette.setOnClickListener { showNotepadThemeDialog() }
+
+        editor.addTextChangedListener(object : TextWatcher {
+            private var beforeText = ""
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+                if (!isNotepadUndoInProgress) beforeText = s?.toString() ?: ""
+            }
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (!isNotepadUndoInProgress) {
+                    pushNotepadUndo(beforeText)
+                    prefs.edit().putString("note_text", s?.toString() ?: "").apply()
+                }
+            }
+        })
+    }
+
+    private fun pushNotepadUndo(snapshot: String) {
+        if (notepadUndoHistory.lastOrNull() != snapshot) {
+            if (notepadUndoHistory.size >= 25) notepadUndoHistory.removeFirst()
+            notepadUndoHistory.addLast(snapshot)
+        }
+    }
+
+    private fun saveNotepadSelectionState() {
+        val editor = iBinding.notepadInclude.notepadEditor
+        if (editor.selectionStart >= 0 && editor.selectionEnd >= 0) {
+            savedNoteSelStart = editor.selectionStart
+            savedNoteSelEnd = editor.selectionEnd
+        }
+        savedNoteScrollY = editor.scrollY
+    }
+
+    private fun toggleNotepad(show: Boolean) {
+        val np = iBinding.notepadInclude
+        val editor = np.notepadEditor
+        if (show) {
+            np.notepadContainer.isVisible = true
+            setNotepadKeyboardMode(false, showIme = false)
+            editor.requestFocus()
+            val len = editor.length()
+            editor.setSelection(savedNoteSelStart.coerceIn(0, len), savedNoteSelEnd.coerceIn(0, len))
+            editor.post { editor.scrollTo(0, savedNoteScrollY) }
+        } else {
+            saveNotepadSelectionState()
+            setNotepadKeyboardMode(false, showIme = false)
+            np.notepadContainer.isVisible = false
+            currentTabView?.requestFocus()
+        }
+    }
+
+    private fun setNotepadKeyboardMode(enabled: Boolean, showIme: Boolean) {
+        isNotepadKeyboardEnabled = enabled
+        val np = iBinding.notepadInclude
+        val editor = np.notepadEditor
+        editor.showSoftInputOnFocus = enabled
+        editor.keyListener = if (enabled) notepadOriginalKeyListener else null
+        editor.isCursorVisible = true
+        np.btnNoteKeyboard.setColorFilter(if (enabled) Color.parseColor("#FFC107") else Color.parseColor("#9AA5B1"))
+        if (enabled && showIme) {
+            editor.requestFocus()
+            inputMethodManager.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT)
+        } else {
+            inputMethodManager.hideSoftInputFromWindow(editor.windowToken, 0)
+        }
+    }
+
+    private fun applyNotepadTheme(themeIndex: Int) {
+        val np = iBinding.notepadInclude
+        val prefs = getSharedPreferences("fulguris_notepad_prefs", Context.MODE_PRIVATE)
+        val (bgHex, barHex, txtHex, selHex) = when (themeIndex) {
+            1 -> listOf("#242220", "#1A1816", "#E6DEC8", "#4A4235")
+            2 -> listOf(prefs.getString("custom_bg", "#1E2127") ?: "#1E2127", "#16181D", prefs.getString("custom_txt", "#D8DEE9") ?: "#D8DEE9", "#3E4B5E")
+            else -> listOf("#1E2127", "#16181D", "#D8DEE9", "#3E4B5E")
+        }
+        try {
+            np.notepadContainer.setBackgroundColor(Color.parseColor(bgHex))
+            np.notepadToolbarScroll.setBackgroundColor(Color.parseColor(barHex))
+            np.notepadTitle.setTextColor(Color.parseColor(txtHex))
+            np.notepadEditor.setTextColor(Color.parseColor(txtHex))
+            np.notepadEditor.highlightColor = Color.parseColor(selHex)
+            prefs.edit().putInt("note_theme", themeIndex).apply()
+        } catch (_: Exception) {}
+    }
+
+    private fun showNotepadThemeDialog() {
+        val opciones = arrayOf("Pizarra Oscuro (Descanso visual)", "Calido Nocturno (Sin luz azul)", "Personalizado (Codigo HEX)")
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Color del Bloc de Notas")
+            .setItems(opciones) { _, which ->
+                if (which == 2) {
+                    val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 24, 48, 8) }
+                    val inputBg = EditText(this).apply { hint = "Fondo HEX (ej. #1B2B34)" }
+                    val inputTxt = EditText(this).apply { hint = "Texto HEX (ej. #CDD3DE)" }
+                    layout.addView(inputBg); layout.addView(inputTxt)
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Colores personalizados")
+                        .setView(layout)
+                        .setPositiveButton("Aplicar") { _, _ ->
+                            getSharedPreferences("fulguris_notepad_prefs", Context.MODE_PRIVATE).edit()
+                                .putString("custom_bg", inputBg.text.toString().ifBlank { "#1E2127" })
+                                .putString("custom_txt", inputTxt.text.toString().ifBlank { "#D8DEE9" })
+                                .apply()
+                            applyNotepadTheme(2)
+                        }
+                        .setNegativeButton("Cancelar", null)
+                        .show()
+                } else {
+                    applyNotepadTheme(which)
+                }
+            }
+            .show()
     }
 
     companion object {

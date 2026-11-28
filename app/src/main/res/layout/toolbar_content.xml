@@ -124,6 +124,17 @@
         />
 
     <ImageButton
+        android:id="@+id/button_notepad"
+        style="?android:attr/actionButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:srcCompat="@drawable/ic_notepad"
+        android:contentDescription="Bloc de notas"
+        app:tooltipText="Bloc de notas"
+        android:nextFocusDown="@id/web_view" />
+
+    <ImageButton
         android:id="@+id/button_find_in_page"
         style="?android:attr/actionButtonStyle"
         android:layout_width="wrap_content"
