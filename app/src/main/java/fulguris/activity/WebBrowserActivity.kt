@@ -5378,11 +5378,21 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 uploadMessageCallback = null
             } else {
                 val results: Array<Uri>? = if (resultCode == Activity.RESULT_OK) {
-                    if (intent == null) {
-                        // If there is not data, then we may have taken a photo
-                        cameraPhotoPath?.let { arrayOf(it.toUri()) }
-                    } else {
-                        intent.dataString?.let { arrayOf(it.toUri()) }
+                    val clipData = intent?.clipData
+                    when {
+                        clipData != null && clipData.itemCount > 0 -> {
+                            Array(clipData.itemCount) { index -> clipData.getItemAt(index).uri }
+                        }
+                        intent?.dataString != null -> {
+                            intent.dataString?.let { arrayOf(it.toUri()) }
+                        }
+                        intent?.data != null -> {
+                            intent.data?.let { arrayOf(it) }
+                        }
+                        else -> {
+                            // If there is not data, then we may have taken a photo
+                            cameraPhotoPath?.let { arrayOf(it.toUri()) }
+                        }
                     }
                 } else {
                     null
@@ -5427,6 +5437,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             putExtra(Intent.EXTRA_INTENT, Intent(Intent.ACTION_GET_CONTENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "*/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             })
             putExtra(Intent.EXTRA_TITLE, "Image Chooser")
             putExtra(Intent.EXTRA_INITIAL_INTENTS, intentArray)
