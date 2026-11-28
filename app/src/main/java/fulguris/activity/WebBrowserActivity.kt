@@ -330,6 +330,28 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
 
     // We had to use that to avoid crashes when using tab animations
     private var iPlaceHolder: Space? = null
+    private var iBackgroundWebViewsContainer: FrameLayout? = null
+
+    private fun parkBackgroundWebView(view: View?) {
+        val wv = view as? WebViewEx ?: run {
+            view?.removeFromParent()
+            return
+        }
+        wv.removeFromParent()
+        if (!userPreferences.backgroundAudioPlayback || !tabsManager.allTabs.any { it.webView === wv }) {
+            return
+        }
+        val host = iBackgroundWebViewsContainer ?: FrameLayout(this).apply {
+            alpha = 0f
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(1, 1))
+            iBackgroundWebViewsContainer = this
+        }
+        host.addView(wv, FrameLayout.LayoutParams(1, 1))
+        wv.setBackgroundMediaState(true)
+    }
 
     /**
      * Only called when the current tab just opened from an ACTION_VIEW intent is closed
@@ -3380,7 +3402,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             // In fact Web pages using popup and side menu will be broken as those elements background won't render, it'd look just transparent.
             // Issue could be reproduced on firebase console side menu and some BBC consent pop-up
             iTabViewContainerFront.addView(aView,0, MATCH_PARENT)
-            lastTabView?.removeFromParent()
+            parkBackgroundWebView(lastTabView)
             iTabViewContainerFront.resetTarget() // Needed to make it work together with swipe to refresh
             aView.requestFocus()
             // Reactivar barra flotante de Copiar/Pegar si la pestaña conserva texto seleccionado
@@ -3620,6 +3642,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                                         // Animation is complete unhook that tab then
                                     it.findViewById<WebViewEx>(R.id.web_view)?.apply {
                                         removeFromParent()?.addView(iPlaceHolder)
+                                        parkBackgroundWebView(this)
                                         //destroyIfNeeded()
                                     }
 
@@ -3655,6 +3678,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                                 // Animation is complete unhook that tab then
                                 it.findViewById<WebViewEx>(R.id.web_view)?.apply{
                                     removeFromParent()?.addView(iPlaceHolder)
+                                    parkBackgroundWebView(this)
                                     //destroyIfNeeded()
                                 }
 
