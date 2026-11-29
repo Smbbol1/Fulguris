@@ -192,6 +192,8 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     private var keyDownStartTime: Long = 0
     private var searchText: String? = null
     private var cameraPhotoPath: String? = null
+    private var cameraPhotoUri: Uri? = null
+    private var cameraPhotoFile: java.io.File? = null
 
 
     // The singleton BookmarkManager
@@ -309,6 +311,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     // field.
     private var iHideToolBarTimeoutRunnable: Runnable? = null
 
+    private var isAddressBarExpanded = false
     private var isNotepadKeyboardEnabled = false
     private var savedNoteSelStart = 0
     private var savedNoteSelEnd = 0
@@ -332,6 +335,16 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     private var iPlaceHolder: Space? = null
     private var iBackgroundWebViewsContainer: FrameLayout? = null
 
+    private fun refreshAllParkedBackgroundWebViews() {
+        val host = iBackgroundWebViewsContainer ?: return
+        if (!userPreferences.backgroundAudioPlayback) return
+        for (i in 0 until host.childCount) {
+            val child = host.getChildAt(i) as? WebViewEx ?: continue
+            child.visibility = View.VISIBLE
+            child.setBackgroundMediaState(true)
+        }
+    }
+
     private fun parkBackgroundWebView(view: View?) {
         val wv = view as? WebViewEx ?: run {
             view?.removeFromParent()
@@ -342,15 +355,19 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             return
         }
         val host = iBackgroundWebViewsContainer ?: FrameLayout(this).apply {
-            alpha = 0f
+            alpha = 0.01f
             isClickable = false
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(1, 1))
+            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(2, 2))
             iBackgroundWebViewsContainer = this
         }
-        host.addView(wv, FrameLayout.LayoutParams(1, 1))
+        if (wv.parent !== host) {
+            host.addView(wv, FrameLayout.LayoutParams(2, 2))
+        }
+        wv.visibility = View.VISIBLE
         wv.setBackgroundMediaState(true)
+        host.post { refreshAllParkedBackgroundWebViews() }
     }
 
     /**
@@ -429,14 +446,9 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 }
             }
         })
-        // Check if terms have been accepted
+        // Auto-accept terms so the green IntroActivity screen never appears on first install or launch
         if (!userPreferences.acceptTerms) {
-            // Show app introduction for first-time users
-            startActivity(Intent(this, IntroActivity::class.java))
-            // User will have to restart incognito mode himself if this was an incognito activity
-            finish()
-            // Not sure why but if we return here we crash even after IntroActivity is shown
-            //return
+            userPreferences.acceptTerms = true
         }
         //
         updateConfigurationSharedPreferences()
@@ -606,6 +618,9 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         //tabsManager.doAfterInitialization {}
 
                                 // Hook in buttons with onClick handler
+        iBindingToolbarContent.buttonAddressBar.setOnClickListener {
+            toggleExpandedAddressBar(!isAddressBarExpanded)
+        }
         iBindingToolbarContent.buttonReload.setOnClickListener(this)
         iBindingToolbarContent.buttonFindInPage.setOnClickListener(this)
         iBindingToolbarContent.buttonClearCache.setOnClickListener(this)
@@ -1874,6 +1889,9 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 searchView.let {
                     inputMethodManager.hideSoftInputFromWindow(it.windowToken, 0)
                 }
+                if (isAddressBarExpanded) {
+                    toggleExpandedAddressBar(false)
+                }
             } else {
                 // Sync the SSL icon with whatever the field is showing.
                 if ((v as SearchView).isEditing) {
@@ -2267,6 +2285,10 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     fun actionFocusTextField() {
         if (!isToolBarVisible()) {
             showActionBar()
+        }
+        if (isPortraitCompactToolbar() && !isAddressBarExpanded) {
+            toggleExpandedAddressBar(true)
+            return
         }
         searchView.requestFocus()
     }
@@ -3465,10 +3487,11 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 )
             }, 300)
         }
-        // Sincronizar preferencia de sonido en segundo plano en la pestaña activa
+        // Sincronizar preferencia de sonido en segundo plano en la pestaña activa y en las estacionadas
         if (aView is WebViewEx) {
             aView.setBackgroundMediaState(userPreferences.backgroundAudioPlayback)
         }
+        mainHandler.postDelayed({ refreshAllParkedBackgroundWebViews() }, 120)
 
         // Proteger el proceso WebView contra cierre por memoria en Android 8.0+
 
@@ -3992,6 +4015,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         val iconBtnSize = (40 * density * scale).toInt().coerceAtLeast((18 * density).toInt())
         val iconPad = (8 * density * scale).toInt().coerceAtLeast((2 * density).toInt())
         val toolbarButtons = listOf(
+            iBindingToolbarContent.buttonAddressBar,
             iBindingToolbarContent.buttonReload,
             iBindingToolbarContent.buttonActionBack,
             iBindingToolbarContent.buttonActionForward,
@@ -4806,6 +4830,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         iBindingToolbarContent.addressBarInclude.searchSslStatus.setColorFilter(currentToolBarTextColor)
                                 // Toolbar buttons filter
         iBindingToolbarContent.buttonFindInPage.setColorFilter(currentToolBarTextColor)
+        iBindingToolbarContent.buttonAddressBar.setColorFilter(currentToolBarTextColor)
         iBindingToolbarContent.buttonMore.setColorFilter(currentToolBarTextColor)
         iBindingToolbarContent.buttonReload.setColorFilter(currentToolBarTextColor)
         iBindingToolbarContent.buttonNotepad.setColorFilter(currentToolBarTextColor)
@@ -5050,6 +5075,83 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 }
             }
             container.addView(square)
+        }
+        updateAddressBarCompactMode()
+        if (currentIndex in 0 until container.childCount) {
+            iBindingToolbarContent.tabSquaresScroll.post {
+                val activeView = container.getChildAt(currentIndex) ?: return@post
+                val targetX = activeView.left - (iBindingToolbarContent.tabSquaresScroll.width - activeView.width) / 2
+                iBindingToolbarContent.tabSquaresScroll.smoothScrollTo(targetX.coerceAtLeast(0), 0)
+            }
+        }
+    }
+
+    private fun isPortraitCompactToolbar(): Boolean {
+        return resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+    }
+
+    private fun toggleExpandedAddressBar(expand: Boolean) {
+        isAddressBarExpanded = expand
+        updateAddressBarCompactMode()
+        if (expand) {
+            showUrl()
+            searchView.requestFocus()
+            searchView.post {
+                searchView.simulateTap()
+                searchView.selectAll()
+            }
+        } else {
+            searchView.clearFocus()
+            inputMethodManager.hideSoftInputFromWindow(searchView.windowToken, 0)
+            tabsManager.currentTab?.requestFocus()
+        }
+    }
+
+    private fun updateAddressBarCompactMode() {
+        if (!::iBindingToolbarContent.isInitialized) return
+        val compact = isPortraitCompactToolbar()
+        val addressRoot = iBindingToolbarContent.addressBarInclude.root
+        val btnAddr = iBindingToolbarContent.buttonAddressBar
+        val scrollLp = iBindingToolbarContent.tabSquaresScroll.layoutParams as? android.widget.LinearLayout.LayoutParams
+
+        if (!compact) {
+            isAddressBarExpanded = false
+            btnAddr.isVisible = false
+            addressRoot.isVisible = true
+            scrollLp?.apply { width = LayoutParams.WRAP_CONTENT; weight = 0f }
+            iBindingToolbarContent.tabSquaresScroll.layoutParams = scrollLp
+            setOtherToolbarItemsVisible(true)
+            return
+        }
+
+        if (isAddressBarExpanded) {
+            btnAddr.isVisible = true
+            addressRoot.isVisible = true
+            scrollLp?.apply { width = LayoutParams.WRAP_CONTENT; weight = 0f }
+            iBindingToolbarContent.tabSquaresScroll.layoutParams = scrollLp
+            setOtherToolbarItemsVisible(false)
+        } else {
+            btnAddr.isVisible = true
+            addressRoot.isVisible = false
+            scrollLp?.apply { width = 0; weight = 1f }
+            iBindingToolbarContent.tabSquaresScroll.layoutParams = scrollLp
+            setOtherToolbarItemsVisible(true)
+        }
+    }
+
+    private fun setOtherToolbarItemsVisible(visible: Boolean) {
+        iBindingToolbarContent.buttonReload.isVisible = visible && (!iTabViewContainerFront.isEnabled || isLoading())
+        iBindingToolbarContent.homeButton.isVisible = visible && !verticalTabBar
+        iBindingToolbarContent.tabSquaresScroll.isVisible = visible
+        iBindingToolbarContent.tabsButton.isVisible = visible && verticalTabBar
+        iBindingToolbarContent.buttonNotepad.isVisible = visible
+        iBindingToolbarContent.buttonFindInPage.isVisible = visible
+        iBindingToolbarContent.buttonClearCache.isVisible = visible
+        if (visible) {
+            setupToolBar()
+        } else {
+            iBindingToolbarContent.buttonActionBack.isVisible = false
+            iBindingToolbarContent.buttonActionForward.isVisible = false
         }
     }
 
@@ -5414,14 +5516,23 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                             intent.data?.let { arrayOf(it) }
                         }
                         else -> {
-                            // If there is not data, then we may have taken a photo
-                            cameraPhotoPath?.let { arrayOf(it.toUri()) }
+                            // If there is no data, return the FileProvider Uri where the camera wrote the photo
+                            val photoFile = cameraPhotoFile
+                            val photoUri = cameraPhotoUri
+                            if (photoFile != null && photoUri != null && photoFile.exists() && photoFile.length() > 0L) {
+                                arrayOf(photoUri)
+                            } else {
+                                cameraPhotoPath?.let { arrayOf(it.toUri()) }
+                            }
                         }
                     }
                 } else {
                     null
                 }
 
+                cameraPhotoFile = null
+                cameraPhotoUri = null
+                cameraPhotoPath = null
                 filePathCallback?.onReceiveValue(results)
                 filePathCallback = null
             }
@@ -5431,29 +5542,36 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     }
 
     /**
-     * SL: This implementation is really strange.
-     * It looks like that's being called from LightningChromeClient.onShowFileChooser.
-     * My understanding is that this is a WebView callback from web forms asking user to pick a file.
-     * So why do we create an image file in there? That does not make sense to me.
+     * Opens file chooser with a FileProvider-backed camera capture intent so photos taken
+     * with the camera are properly written and attached to web forms/messages.
      */
     override fun showFileChooser(filePathCallback: ValueCallback<Array<Uri>>) {
         this.filePathCallback?.onReceiveValue(null)
         this.filePathCallback = filePathCallback
+        cameraPhotoFile = null
+        cameraPhotoUri = null
+        cameraPhotoPath = null
 
-        // Create the File where the photo should go
+        // Create the temporary image file in cacheDir and expose it safely via FileProvider
         val intentArray: Array<Intent> = try {
+            val photoDir = java.io.File(cacheDir, "camera").apply { mkdirs() }
+            val photoFile = java.io.File.createTempFile("IMG_${System.currentTimeMillis()}_", ".jpg", photoDir)
+            val photoUri = androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                photoFile
+            )
+            cameraPhotoFile = photoFile
+            cameraPhotoUri = photoUri
+            cameraPhotoPath = "file:${photoFile.absolutePath}"
+
             arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra("PhotoPath", cameraPhotoPath)
-                putExtra(
-                        MediaStore.EXTRA_OUTPUT,
-                        Uri.fromFile(Utils.createImageFile().also { file ->
-                            cameraPhotoPath = "file:${file.absolutePath}"
-                        })
-                )
+                putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             })
-        } catch (ex: IOException) {
-            // Error occurred while creating the File
-            Timber.d("Unable to create Image File", ex)
+        } catch (ex: Exception) {
+            Timber.e(ex, "Unable to create Image File for camera")
             emptyArray()
         }
 

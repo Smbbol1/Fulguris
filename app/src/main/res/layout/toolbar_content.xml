@@ -32,6 +32,18 @@
     android:animateLayoutChanges="true">
 
 
+    <ImageButton
+        android:id="@+id/button_address_bar"
+        style="?android:attr/actionButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:visibility="gone"
+        android:contentDescription="@string/search_hint"
+        app:tooltipText="@{@string/search_hint}"
+        app:srcCompat="@drawable/ic_web"
+        android:nextFocusDown="@id/web_view" />
+
     <include android:id="@+id/address_bar_include" layout="@layout/search" />
 
 
@@ -100,12 +112,22 @@
         android:nextFocusDown="@id/web_view"
         />
 
-    <LinearLayout
-        android:id="@+id/tab_squares_container"
+    <HorizontalScrollView
+        android:id="@+id/tab_squares_scroll"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:orientation="horizontal" />
+        android:layout_gravity="center_vertical"
+        android:scrollbars="none"
+        android:fadingEdgeLength="12dp"
+        android:requiresFadingEdge="horizontal">
+
+        <LinearLayout
+            android:id="@+id/tab_squares_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
 
     <fulguris.icon.TabCountView
         android:id="@+id/tabs_button"

@@ -48,9 +48,8 @@ class SplashActivity @Inject constructor(): LocaleAwareActivity() {
         // https://stackoverflow.com/questions/72390747/crash-activity-client-record-must-not-be-null-to-execute-transaction-item-only
         // See: https://issuetracker.google.com/issues/210886009
         //val skip = Build.VERSION.SDK_INT == Build.VERSION_CODES.S || Build.VERSION.SDK_INT == Build.VERSION_CODES.S_V2
-        // Just skip it always it looks the same without it anyway
-        // Skipping it on Samsung Galaxy A22 with Android 13 looked ugly
-        val skip = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        // Skip splash screen on all Android versions for instant launch without green intro/splash
+        val skip = true
         if (skip) {
             // Need to do that when not using splash screen otherwise we crash with:
             // java.lang.IllegalStateException: You need to use a Theme.AppCompat theme (or descendant) with this activity.
