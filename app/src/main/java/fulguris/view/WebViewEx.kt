@@ -391,12 +391,47 @@ class WebViewEx : WebView {
         }
     }
 
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        if (backgroundAudioEnabled && !hasWindowFocus && !iNeedDestruction) {
+            super.onWindowFocusChanged(true)
+            injectBackgroundMediaScript()
+        } else {
+            super.onWindowFocusChanged(hasWindowFocus)
+        }
+    }
+
     override fun onPause() {
         if (backgroundAudioEnabled && !iNeedDestruction) {
             injectBackgroundMediaScript()
             return
         }
         super.onPause()
+    }
+
+    fun notifyMovedToBackground() {
+        if (!backgroundAudioEnabled || iNeedDestruction) return
+        onResume()
+        resumeTimers()
+        injectBackgroundMediaScript()
+        post {
+            evaluateJavascript(
+                """
+                (function() {
+                    window.__fulgurisBgMediaEnabled = true;
+                    document.querySelectorAll('video, audio').forEach(function(m) {
+                        if (!m.paused && !m.ended) {
+                            m.__fulgurisKeepPlaying = true;
+                        }
+                        if (m.__fulgurisKeepPlaying && m.paused && !m.ended) {
+                            var p = m.play();
+                            if (p && typeof p.catch === 'function') { p.catch(function() {}); }
+                        }
+                    });
+                })();
+                """.trimIndent(),
+                null
+            )
+        }
     }
 
     fun injectBackgroundMediaScript() {
@@ -427,6 +462,10 @@ class WebViewEx : WebView {
                 var lastTrackHref = location.href;
 
                 var clickNextTrack = function() {
+                    var player = document.getElementById('movie_player');
+                    if (player && typeof player.nextVideo === 'function') {
+                        try { player.nextVideo(); return true; } catch (e) {}
+                    }
                     var selectors = [
                         '.ytp-next-button',
                         '.ytm-player-controls-next-button',
@@ -443,6 +482,8 @@ class WebViewEx : WebView {
                             return true;
                         }
                     }
+                    var nextLink = document.querySelector('a.ytp-next-button[href], ytm-playlist-panel-video-renderer[selected] + ytm-playlist-panel-video-renderer a[href], ytd-playlist-panel-video-renderer[selected] + ytd-playlist-panel-video-renderer a#wc-endpoint[href], ytm-compact-autoplay-renderer a[href], ytd-compact-autoplay-renderer a[href]');
+                    if (nextLink && nextLink.href) { nextLink.click(); return true; }
                     return false;
                 };
 
@@ -452,15 +493,18 @@ class WebViewEx : WebView {
                         return;
                     }
                     var media = document.querySelector('video, audio');
-                    if (media && !media.ended && media.paused && media.readyState >= 2) {
-                        var p = media.play();
-                        if (p && typeof p.catch === 'function') { p.catch(function() {}); }
+                    if (media) {
+                        media.__fulgurisKeepPlaying = true;
+                        if (!media.ended && media.paused && media.readyState >= 1) {
+                            var p = media.play();
+                            if (p && typeof p.catch === 'function') { p.catch(function() {}); }
+                        }
+                        if (!media.paused && !media.ended && media.currentTime > 0) {
+                            autoAdvancePending = false;
+                            return;
+                        }
                     }
-                    if (media && !media.paused && !media.ended) {
-                        autoAdvancePending = false;
-                        return;
-                    }
-                    setTimeout(function() { forcePlayAfterAdvance(attempts - 1); }, 700);
+                    setTimeout(function() { forcePlayAfterAdvance(attempts - 1); }, 750);
                 };
 
                 var handleTrackEnded = function(v) {
@@ -478,12 +522,39 @@ class WebViewEx : WebView {
                     }, 900);
                 };
 
+                var userPausedAt = 0;
+                ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
+                    document.addEventListener(evt, function(e) {
+                        if (e && e.isTrusted) {
+                            userPausedAt = Date.now();
+                        }
+                    }, true);
+                });
+
                 var bindVideo = function(v) {
                     if (!v || v.__fulgurisBound) return;
                     v.__fulgurisBound = true;
+                    v.addEventListener('playing', function() {
+                        v.__fulgurisKeepPlaying = true;
+                    }, false);
+                    v.addEventListener('pause', function() {
+                        if (window.__fulgurisBgMediaEnabled === false || v.ended) return;
+                        if (Date.now() - userPausedAt < 900) {
+                            v.__fulgurisKeepPlaying = false;
+                            return;
+                        }
+                        if (v.__fulgurisKeepPlaying) {
+                            setTimeout(function() {
+                                if (v.__fulgurisKeepPlaying && v.paused && !v.ended && window.__fulgurisBgMediaEnabled !== false) {
+                                    var p = v.play();
+                                    if (p && typeof p.catch === 'function') { p.catch(function() {}); }
+                                }
+                            }, 120);
+                        }
+                    }, false);
                     v.addEventListener('ended', function() { handleTrackEnded(v); }, false);
                     v.addEventListener('loadeddata', function() {
-                        if (autoAdvancePending && window.__fulgurisBgMediaEnabled !== false) {
+                        if ((autoAdvancePending || v.__fulgurisKeepPlaying) && window.__fulgurisBgMediaEnabled !== false) {
                             var p = v.play();
                             if (p && typeof p.catch === 'function') { p.catch(function() {}); }
                         }
