@@ -410,25 +410,14 @@ class WebViewEx : WebView {
 
     fun notifyMovedToBackground() {
         if (!backgroundAudioEnabled || iNeedDestruction) return
-        onResume()
-        resumeTimers()
+        try { settings.mediaPlaybackRequiresUserGesture = false } catch (_: Exception) {}
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            try { setRendererPriorityPolicy(RENDERER_PRIORITY_IMPORTANT, false) } catch (_: Exception) {}
+        }
         injectBackgroundMediaScript()
         post {
             evaluateJavascript(
-                """
-                (function() {
-                    window.__fulgurisBgMediaEnabled = true;
-                    document.querySelectorAll('video, audio').forEach(function(m) {
-                        if (!m.paused && !m.ended) {
-                            m.__fulgurisKeepPlaying = true;
-                        }
-                        if (m.__fulgurisKeepPlaying && m.paused && !m.ended) {
-                            var p = m.play();
-                            if (p && typeof p.catch === 'function') { p.catch(function() {}); }
-                        }
-                    });
-                })();
-                """.trimIndent(),
+                "(function(){window.__fulgurisBgMediaEnabled=true;document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused&&!m.ended)m.__fulgurisKeepPlaying=true;if(m.__fulgurisKeepPlaying&&m.paused&&!m.ended){var p=m.play();if(p&&p.catch)p.catch(function(){});}});})();",
                 null
             )
         }

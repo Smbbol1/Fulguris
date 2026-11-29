@@ -340,7 +340,12 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         if (!userPreferences.backgroundAudioPlayback) return
         for (i in 0 until host.childCount) {
             val child = host.getChildAt(i) as? WebViewEx ?: continue
-            child.visibility = View.VISIBLE
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                child.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
+            if (child.visibility != View.VISIBLE) {
+                child.visibility = View.VISIBLE
+            }
             child.notifyMovedToBackground()
         }
     }
@@ -359,11 +364,11 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             isClickable = false
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(2, 2))
+            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(16, 16))
             iBackgroundWebViewsContainer = this
         }
         if (wv.parent !== host) {
-            host.addView(wv, FrameLayout.LayoutParams(2, 2))
+            host.addView(wv, FrameLayout.LayoutParams(16, 16))
         }
         wv.visibility = View.VISIBLE
         wv.notifyMovedToBackground()
