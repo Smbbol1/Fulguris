@@ -10,17 +10,17 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
-import android.support.v4.media.session.MediaSessionCompat
-import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import fulguris.R
 import fulguris.activity.MainActivity
 
 class BackgroundAudioService : Service() {
 
-    private var mediaSession: MediaSessionCompat? = null
+    private var mediaSession: MediaSession? = null
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
     private var currentTitle: String = ""
@@ -31,24 +31,26 @@ class BackgroundAudioService : Service() {
         createChannel()
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         requestFocus()
-        mediaSession = MediaSessionCompat(this, "FulgurisBgAudio").apply {
-            setCallback(object : MediaSessionCompat.Callback() {
-                override fun onPlay() {
-                    isPlaying = true
-                    onPlaybackCommand?.invoke(true)
-                    updateNotification()
-                }
-                override fun onPause() {
-                    isPlaying = false
-                    onPlaybackCommand?.invoke(false)
-                    updateNotification()
-                }
-                override fun onStop() {
-                    onPlaybackCommand?.invoke(false)
-                    stopSelf()
-                }
-            })
-            isActive = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            mediaSession = MediaSession(this, "FulgurisBgAudio").apply {
+                setCallback(object : MediaSession.Callback() {
+                    override fun onPlay() {
+                        isPlaying = true
+                        onPlaybackCommand?.invoke(true)
+                        updateNotification()
+                    }
+                    override fun onPause() {
+                        isPlaying = false
+                        onPlaybackCommand?.invoke(false)
+                        updateNotification()
+                    }
+                    override fun onStop() {
+                        onPlaybackCommand?.invoke(false)
+                        stopSelf()
+                    }
+                })
+                isActive = true
+            }
         }
     }
 
@@ -112,20 +114,22 @@ class BackgroundAudioService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val state = if (isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED
-        mediaSession?.setPlaybackState(
-            PlaybackStateCompat.Builder()
-                .setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_STOP)
-                .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
-                .build()
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            val state = if (isPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
+            mediaSession?.setPlaybackState(
+                PlaybackState.Builder()
+                    .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP)
+                    .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                    .build()
+            )
+        }
 
         val titleText = currentTitle.ifBlank { getString(R.string.app_name) }
         val toggleLabel = if (isPlaying) getString(R.string.bg_audio_pause) else getString(R.string.bg_audio_play)
         val toggleIcon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_round_volume_up_24)
+            .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
             .setContentTitle(titleText)
             .setContentText(getString(R.string.bg_audio_playing_notification))
             .setContentIntent(openIntent)
@@ -159,7 +163,9 @@ class BackgroundAudioService : Service() {
     }
 
     override fun onDestroy() {
-        mediaSession?.release()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            mediaSession?.release()
+        }
         mediaSession = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest?.let { audioManager?.abandonAudioFocusRequest(it) }
