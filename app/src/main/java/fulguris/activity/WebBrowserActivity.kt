@@ -341,7 +341,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         for (i in 0 until host.childCount) {
             val child = host.getChildAt(i) as? WebViewEx ?: continue
             child.visibility = View.VISIBLE
-            child.setBackgroundMediaState(true)
+            child.notifyMovedToBackground()
         }
     }
 
@@ -366,8 +366,9 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             host.addView(wv, FrameLayout.LayoutParams(2, 2))
         }
         wv.visibility = View.VISIBLE
-        wv.setBackgroundMediaState(true)
+        wv.notifyMovedToBackground()
         host.post { refreshAllParkedBackgroundWebViews() }
+        host.postDelayed({ refreshAllParkedBackgroundWebViews() }, 250)
     }
 
     /**
@@ -3447,7 +3448,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         }
 
                 // Mantener activo el audio y el avance automático en la pestaña que pasa a segundo plano
-        (lastTabView as? WebViewEx)?.setBackgroundMediaState(userPreferences.backgroundAudioPlayback)
+        (lastTabView as? WebViewEx)?.notifyMovedToBackground()
 
         // Guardar selección actual antes de abandonar la pestaña (evita que GitHub la borre en blur)
         (lastTabView as? android.webkit.WebView)?.evaluateJavascript(
@@ -3596,6 +3597,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                                     if (placeholder != null) {
                                         removeFromParent()?.addView(placeholder)
                                     }
+                                    parkBackgroundWebView(this)
                                     //destroyIfNeeded()
                                 }
                                 //
