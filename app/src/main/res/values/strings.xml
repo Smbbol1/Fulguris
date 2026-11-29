@@ -901,4 +901,6 @@
     <string name="extension_author_not_specified">Not specified</string>
     <string name="action_install">Install</string>
     <string name="pref_title_source_code">Source code</string>
+    <string name="immersive_scroll_mode">Immersive screen</string>
+    <string name="immersive_scroll_mode_summary">Hide top toolbar and system bars when scrolling up in portrait and landscape (requires Unpinned top toolbar)</string>
 </resources>

@@ -526,6 +526,8 @@ class UserPreferences @Inject constructor(
      */
     var customUserScriptCode by preferences.stringPreference(CUSTOM_USER_SCRIPT_CODE, "")
 
+    var immersiveScrollEnabled by preferences.booleanPreference(IMMERSIVE_SCROLL_ENABLED, false)
+
 }
 
 
@@ -556,6 +558,7 @@ private const val TOP_TOOLBAR_HEIGHT_DP = "topToolbarHeightDp"
 private const val BACKGROUND_AUDIO_PLAYBACK = "backgroundAudioPlayback"
 private const val CUSTOM_USER_SCRIPT_ENABLED = "customUserScriptEnabled"
 private const val CUSTOM_USER_SCRIPT_CODE = "customUserScriptCode"
+private const val IMMERSIVE_SCROLL_ENABLED = "immersiveScrollEnabled"
 
 
 

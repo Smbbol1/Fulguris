@@ -4093,6 +4093,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 userPreferences.pinTopToolbar = isChecked
                 if (isChecked) {
                     cancelHideToolBarTimeout()
+                    applyScrollImmersiveState(false)
                     showActionBar()
                 } else if (tabsManager.currentTab?.isLoading != true && currentTabView?.hasFocus() == true) {
                     scheduleHideToolBarTimeout()
@@ -4192,9 +4193,31 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         container.addView(seekBar)
         container.addView(switchBgAudio)
         container.addView(switchBgAudioDesc)
+        val switchImmersive = com.google.android.material.switchmaterial.SwitchMaterial(this).apply {
+            text = getString(R.string.immersive_scroll_mode)
+            isChecked = userPreferences.immersiveScrollEnabled
+            textSize = 16f
+            setPadding(0, (16 * density).toInt(), 0, 0)
+            setOnCheckedChangeListener { _, isChecked ->
+                userPreferences.immersiveScrollEnabled = isChecked
+                if (!isChecked) {
+                    setFullscreenIfNeeded()
+                    showActionBar()
+                }
+            }
+        }
+        val switchImmersiveDesc = TextView(this).apply {
+            text = getString(R.string.immersive_scroll_mode_summary)
+            textSize = 12.5f
+            alpha = 0.75f
+            setPadding(0, (2 * density).toInt(), 0, (12 * density).toInt())
+        }
+
         container.addView(switchUserScript)
         container.addView(switchUserScriptDesc)
         container.addView(btnEditUserScript)
+        container.addView(switchImmersive)
+        container.addView(switchImmersiveDesc)
 
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.personal_settings)
@@ -4205,6 +4228,8 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 userPreferences.backgroundAudioPlayback = true
                 userPreferences.customUserScriptEnabled = false
                 userPreferences.customUserScriptCode = ""
+                userPreferences.immersiveScrollEnabled = false
+                setFullscreenIfNeeded()
                 tabsManager.allTabs.forEach { tab ->
                     tab.webView?.setBackgroundMediaState(true)
                 }
@@ -5881,8 +5906,30 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         /**
      * Hide the ActionBar if we are in full-screen
      */
+    private var isScrollImmersiveActive = false
+
+    private fun applyScrollImmersiveState(immersive: Boolean) {
+        if (isScrollImmersiveActive == immersive) return
+        isScrollImmersiveActive = immersive
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (immersive) {
+            controller.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            setFullscreen(enabled = true, immersive = true)
+        } else {
+            controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            setFullscreenIfNeeded()
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(iBinding.root)
+    }
+
     override fun hideActionBar() {
         if (userPreferences.pinTopToolbar) {
+            return
+        }
+        if (userPreferences.immersiveScrollEnabled) {
+            doHideToolBar()
+            applyScrollImmersiveState(true)
             return
         }
         if (isFullScreen) {
@@ -5903,6 +5950,9 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
      */
     override fun showActionBar() {
         Timber.d("showActionBar")
+        if (isScrollImmersiveActive && customView == null) {
+            applyScrollImmersiveState(false)
+        }
         iBinding.toolbarInclude.toolbarLayout.visibility = View.VISIBLE
         if (tabsManager.currentTab?.isLoading != true && currentTabView?.hasFocus() == true)
             scheduleHideToolBarTimeout()
