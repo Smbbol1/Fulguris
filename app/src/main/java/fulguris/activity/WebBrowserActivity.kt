@@ -335,12 +335,56 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     private var iPlaceHolder: Space? = null
     private var iBackgroundWebViewsContainer: FrameLayout? = null
 
+    private fun controlParkedMediaPlayback(play: Boolean) {
+        val host = iBackgroundWebViewsContainer
+        val targets = mutableListOf<WebViewEx>()
+        if (host != null) {
+            for (i in 0 until host.childCount) {
+                (host.getChildAt(i) as? WebViewEx)?.let { targets.add(it) }
+            }
+        }
+        (currentTabView as? WebViewEx)?.let { if (!targets.contains(it)) targets.add(it) }
+        val js = if (play) {
+            "(function(){document.querySelectorAll('video,audio').forEach(function(m){if(m.__fulgurisKeepPlaying||m.currentTime>0){m.__fulgurisKeepPlaying=true;var p=m.play();if(p&&p.catch)p.catch(function(){});}});})();"
+        } else {
+            "(function(){document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused){m.__fulgurisKeepPlaying=false;m.pause();}});})();"
+        }
+        targets.forEach { it.evaluateJavascript(js, null) }
+    }
+
+    private fun syncBackgroundAudioService(candidate: WebViewEx? = null) {
+        if (!userPreferences.backgroundAudioPlayback) {
+            fulguris.service.BackgroundAudioService.stop(this)
+            return
+        }
+        fulguris.service.BackgroundAudioService.onPlaybackCommand = { play ->
+            runOnUiThread { controlParkedMediaPlayback(play) }
+        }
+        val host = iBackgroundWebViewsContainer
+        val checkView = candidate ?: (0 until (host?.childCount ?: 0)).mapNotNull { host?.getChildAt(it) as? WebViewEx }.firstOrNull()
+        if (checkView == null) {
+            fulguris.service.BackgroundAudioService.stop(this)
+            return
+        }
+        checkView.evaluateJavascript(
+            "(function(){var ok=false;document.querySelectorAll('video,audio').forEach(function(m){if((!m.paused&&!m.ended&&m.currentTime>0)||m.__fulgurisKeepPlaying)ok=true;});return ok?'1':'0';})();"
+        ) { res ->
+            if (res == ""1"") {
+                val tabTitle = tabsManager.allTabs.firstOrNull { it.webView === checkView }?.title ?: getString(R.string.app_name)
+                fulguris.service.BackgroundAudioService.startOrUpdate(this, tabTitle, true)
+            } else if ((host?.childCount ?: 0) == 0) {
+                fulguris.service.BackgroundAudioService.stop(this)
+            }
+        }
+    }
+
     private fun refreshAllParkedBackgroundWebViews() {
         val host = iBackgroundWebViewsContainer ?: return
         if (!userPreferences.backgroundAudioPlayback) {
             for (i in host.childCount - 1 downTo 0) {
                 host.getChildAt(i)?.removeFromParent()
             }
+            fulguris.service.BackgroundAudioService.stop(this)
             return
         }
         for (i in host.childCount - 1 downTo 0) {
@@ -357,6 +401,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             }
             child.notifyMovedToBackground()
         }
+        syncBackgroundAudioService()
     }
 
     private fun parkBackgroundWebView(view: View?) {
@@ -383,6 +428,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         }
         wv.visibility = View.VISIBLE
         wv.notifyMovedToBackground()
+        syncBackgroundAudioService(wv)
         host.post { refreshAllParkedBackgroundWebViews() }
         host.postDelayed({ refreshAllParkedBackgroundWebViews() }, 350)
     }

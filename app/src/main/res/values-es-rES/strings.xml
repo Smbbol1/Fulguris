@@ -785,4 +785,9 @@
     <string name="immersive_scroll_mode_summary">Oculta la barra superior y las barras del sistema al subir el dedo en vertical y horizontal (requiere desactivar Fijar barra superior)</string>
     <string name="amoled_dark_mode">Modo oscuro AMOLED</string>
     <string name="amoled_dark_mode_summary">Fuerza fondo negro puro (#000000) y texto legible de alto contraste en todas las páginas web</string>
+    <string name="bg_audio_channel_name">Audio en segundo plano</string>
+    <string name="bg_audio_playing_notification">Reproduciendo sonido en segundo plano</string>
+    <string name="bg_audio_pause">Pausar</string>
+    <string name="bg_audio_play">Reproducir</string>
+    <string name="bg_audio_stop">Detener</string>
 </resources>

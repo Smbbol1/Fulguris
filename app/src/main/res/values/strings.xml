@@ -905,4 +905,9 @@
     <string name="immersive_scroll_mode_summary">Hide top toolbar and system bars when scrolling up in portrait and landscape (requires Unpinned top toolbar)</string>
     <string name="amoled_dark_mode">AMOLED dark mode</string>
     <string name="amoled_dark_mode_summary">Force pure black background (#000000) with high-contrast readable text on all websites</string>
+    <string name="bg_audio_channel_name">Background audio</string>
+    <string name="bg_audio_playing_notification">Playing audio in background</string>
+    <string name="bg_audio_pause">Pause</string>
+    <string name="bg_audio_play">Play</string>
+    <string name="bg_audio_stop">Stop</string>
 </resources>
