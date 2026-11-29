@@ -1514,7 +1514,13 @@ class WebPageTab(
             else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 val distance = y - location
                 touchingScreen=false
-                if (view.scrollY < SCROLL_DOWN_THRESHOLD
+                if (userPreferences.immersiveScrollEnabled && !userPreferences.pinTopToolbar) {
+                    if (distance > SCROLL_UP_THRESHOLD) {
+                        webBrowser.showActionBar()
+                    } else if (distance < -SCROLL_UP_THRESHOLD) {
+                        webBrowser.hideActionBar()
+                    }
+                } else if (view.scrollY < SCROLL_DOWN_THRESHOLD
                         // Touch input won't show tool bar again if no vertical scroll
                         // It can still be accessed using the back button
                         && view.canScrollVertically()) {
@@ -1578,7 +1584,13 @@ class WebPageTab(
             }
 
             val power = (velocityY * 100 / maxFling).toInt()
-            if (power < -10) {
+            if (userPreferences.immersiveScrollEnabled && !userPreferences.pinTopToolbar) {
+                if (power < -5) {
+                    webBrowser.hideActionBar()
+                } else if (power > 5) {
+                    webBrowser.showActionBar()
+                }
+            } else if (power < -10) {
                 webBrowser.hideActionBar()
             } else if (power > 15
                     // Touch input won't show tool bar again if no top level vertical scroll

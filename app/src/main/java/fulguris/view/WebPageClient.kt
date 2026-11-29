@@ -207,11 +207,16 @@ class WebPageClient(
             (function() {
                 var id = 'fulguris-amoled-style';
                 var css = 'html, body { background-color: #000000 !important; color: #F1F5F9 !important; } ' +
-                    'body *:not(img):not(video):not(picture):not(canvas):not(svg):not(path):not([style*="background-image"]) { ' +
-                    'background-color: #000000 !important; color: #F1F5F9 !important; border-color: #262626 !important; box-shadow: none !important; text-shadow: none !important; } ' +
+                    'main, article, section, nav, header, footer, aside, table, thead, tbody, tr, td, th, ul, ol, li, dl, dt, dd, blockquote, pre, code, form, fieldset, dialog, p, h1, h2, h3, h4, h5, h6, span, label { ' +
+                    'background-color: #000000 !important; color: #F1F5F9 !important; border-color: #262626 !important; text-shadow: none !important; } ' +
+                    'div:not([style*="background-image"]):not([class*="player"]):not([class*="video"]):not([id*="player"]):not([id*="video"]):not([class*="hero"]):not([class*="banner"]):not([class*="slider"]):not([class*="carousel"]):not([class*="swiper"]):not([class*="overlay"]) { ' +
+                    'background-color: #000000 !important; color: #F1F5F9 !important; border-color: #262626 !important; } ' +
+                    '[class*="player"], [class*="player"] *, [class*="video"], [class*="video"] *, [id*="player"], [id*="player"] *, [id*="video"], [id*="video"] *, ' +
+                    '[class*="hero"], [class*="hero"] *, [class*="banner"], [class*="banner"] *, [class*="slider"], [class*="slider"] *, [class*="carousel"], [class*="carousel"] *, [class*="swiper"], [class*="swiper"] *, [style*="background-image"], [style*="background-image"] * { ' +
+                    'background-color: transparent !important; } ' +
                     'a, a * { color: #93C5FD !important; } ' +
                     'input, textarea, select, button { background-color: #0D0D0D !important; color: #F8FAFC !important; border: 1px solid #333333 !important; } ' +
-                    'img, video, picture, canvas, svg { background-color: transparent !important; filter: none !important; opacity: 1 !important; }';
+                    'img, video, iframe, embed, object, picture, canvas, svg { background-color: transparent !important; filter: none !important; opacity: 1 !important; }';
                 var style = document.getElementById(id);
                 if (!style) {
                     style = document.createElement('style');
