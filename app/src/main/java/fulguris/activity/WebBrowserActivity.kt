@@ -338,15 +338,22 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     private fun refreshAllParkedBackgroundWebViews() {
         val host = iBackgroundWebViewsContainer ?: return
         if (!userPreferences.backgroundAudioPlayback) return
-        for (i in 0 until host.childCount) {
+        for (i in host.childCount - 1 downTo 0) {
             val child = host.getChildAt(i) as? WebViewEx ?: continue
+            if (!tabsManager.allTabs.any { it.webView === child }) {
+                child.removeFromParent()
+                continue
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 child.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false)
             }
-            if (child.visibility != View.VISIBLE) {
-                child.visibility = View.VISIBLE
+            child.evaluateJavascript(
+                "(function(){var m=document.querySelector('video,audio');return m&&(!m.paused||m.__fulgurisKeepPlaying)?'1':'0';})();"
+            ) { res ->
+                if (res != "\"1\"" && child.parent === host) {
+                    child.removeFromParent()
+                }
             }
-            child.notifyMovedToBackground()
         }
     }
 
@@ -372,8 +379,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         }
         wv.visibility = View.VISIBLE
         wv.notifyMovedToBackground()
-        host.post { refreshAllParkedBackgroundWebViews() }
-        host.postDelayed({ refreshAllParkedBackgroundWebViews() }, 250)
+        host.postDelayed({ refreshAllParkedBackgroundWebViews() }, 400)
     }
 
     /**

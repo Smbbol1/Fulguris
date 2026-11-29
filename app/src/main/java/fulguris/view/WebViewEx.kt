@@ -533,12 +533,16 @@ class WebViewEx : WebView {
                             return;
                         }
                         if (v.__fulgurisKeepPlaying) {
-                            setTimeout(function() {
-                                if (v.__fulgurisKeepPlaying && v.paused && !v.ended && window.__fulgurisBgMediaEnabled !== false) {
-                                    var p = v.play();
-                                    if (p && typeof p.catch === 'function') { p.catch(function() {}); }
-                                }
-                            }, 120);
+                            var now = Date.now();
+                            if (!v.__fulgurisLastRetry || (now - v.__fulgurisLastRetry) > 850) {
+                                v.__fulgurisLastRetry = now;
+                                setTimeout(function() {
+                                    if (v.__fulgurisKeepPlaying && v.paused && !v.ended && window.__fulgurisBgMediaEnabled !== false) {
+                                        var p = v.play();
+                                        if (p && typeof p.catch === 'function') { p.catch(function() {}); }
+                                    }
+                                }, 320);
+                            }
                         }
                     }, false);
                     v.addEventListener('ended', function() { handleTrackEnded(v); }, false);
