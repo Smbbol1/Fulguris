@@ -3578,7 +3578,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         // previous tab's scrollability. Re-evaluate now, and again once the tab
         // transition animation has settled and the new web view has been laid out.
         setupPullToRefresh(resources.configuration)
-        mainHandler.postDelayed({ setupPullToRefresh(resources.configuration) }, 600)
+        mainHandler.postDelayed({ setupPullToRefresh(resources.configuration) }, 180)
     }
 
     /**
@@ -3862,18 +3862,12 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
     }
 
     override fun tabClicked(position: Int) {
-        // Switch tab
-        tabsManager.tabChanged(position,false, false)
-        // Keep the drawer open while the tab change animation in running
-        // Has the added advantage that closing of the drawer itself should be smoother as the webview had a bit of time to load
-        mainHandler.postDelayed({ closePanels() }, 350)
+        tabsManager.tabChanged(position, false, false)
+        mainHandler.postDelayed({ closePanels() }, 90)
     }
 
-    // This is the callback from 'new tab' button on page drawer
     override fun newTabButtonClicked() {
-        // First close drawer
         closePanels()
-        // Then slightly delay page loading to give enough time for the drawer to close without stutter
         mainHandler.postDelayed({
             if (isIncognito()) {
                 tabsManager.newTab(
@@ -3886,7 +3880,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                     true
                 )
             }
-        }, 300)
+        }, 60)
     }
 
     override fun newTabButtonLongClicked() {

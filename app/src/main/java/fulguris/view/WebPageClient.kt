@@ -643,10 +643,7 @@ class WebPageClient(
         injectBackgroundAudioEnabler(view)
         injectCustomUserScript(view)
 
-        if (userPreferences.loadImages) {
-
-            view.settings.blockNetworkImage = true
-        }
+        view.settings.blockNetworkImage = !userPreferences.loadImages
 
 
         //uiController.onTabChanged(webPageTab)

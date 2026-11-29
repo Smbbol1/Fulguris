@@ -270,6 +270,14 @@ class App : Application(), SharedPreferences.OnSharedPreferenceChangeListener,
         // Register the "Stealth" and "Settings" dynamic app shortcuts (mirrors LeakCanary's
         // "Leaks" shortcut). Re-registered at every launch so they survive launcher DB resets.
         registerShortcuts(this)
+
+        // Pre-warm Chromium provider and CookieManager once on startup to speed up first tab load
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WebView.getCurrentWebViewPackage()
+            }
+            android.webkit.CookieManager.getInstance()
+        } catch (_: Exception) {}
     }
 
     /**

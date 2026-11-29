@@ -806,6 +806,9 @@ class WebPageTab(
                 cacheMode = WebSettings.LOAD_NO_CACHE
             }
 
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                offscreenPreRaster = true
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 safeBrowsingEnabled = false
             }
