@@ -783,4 +783,6 @@
     <string name="pref_summary_hide_tool_bar_after">Oculta la barra de herramientas tras el tiempo especificado</string>
     <string name="immersive_scroll_mode">Pantalla inmersiva</string>
     <string name="immersive_scroll_mode_summary">Oculta la barra superior y las barras del sistema al subir el dedo en vertical y horizontal (requiere desactivar Fijar barra superior)</string>
+    <string name="amoled_dark_mode">Modo oscuro AMOLED</string>
+    <string name="amoled_dark_mode_summary">Fuerza fondo negro puro (#000000) y texto legible de alto contraste en todas las páginas web</string>
 </resources>

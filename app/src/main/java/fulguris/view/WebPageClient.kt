@@ -194,6 +194,38 @@ class WebPageClient(
                 view.evaluateJavascript(js, null)
     }
 
+    private fun applyAmoledDarkModeIfNeeded(view: WebView) {
+        if (!view.settings.javaScriptEnabled) return
+        if (!userPreferences.amoledDarkModeEnabled) {
+            view.evaluateJavascript(
+                "(function(){var el=document.getElementById('fulguris-amoled-style');if(el)el.remove();})();",
+                null
+            )
+            return
+        }
+        val js = """
+            (function() {
+                var id = 'fulguris-amoled-style';
+                var css = 'html, body { background-color: #000000 !important; color: #F1F5F9 !important; } ' +
+                    'body *:not(img):not(video):not(picture):not(canvas):not(svg):not(path):not([style*="background-image"]) { ' +
+                    'background-color: #000000 !important; color: #F1F5F9 !important; border-color: #262626 !important; box-shadow: none !important; text-shadow: none !important; } ' +
+                    'a, a * { color: #93C5FD !important; } ' +
+                    'input, textarea, select, button { background-color: #0D0D0D !important; color: #F8FAFC !important; border: 1px solid #333333 !important; } ' +
+                    'img, video, picture, canvas, svg { background-color: transparent !important; filter: none !important; opacity: 1 !important; }';
+                var style = document.getElementById(id);
+                if (!style) {
+                    style = document.createElement('style');
+                    style.id = id;
+                    (document.head || document.documentElement).appendChild(style);
+                }
+                if (style.textContent !== css) {
+                    style.textContent = css;
+                }
+            })();
+        """.trimIndent()
+        view.evaluateJavascript(js, null)
+    }
+
     private fun injectCustomUserScript(view: WebView) {
         if (!userPreferences.customUserScriptEnabled || !view.settings.javaScriptEnabled) return
         val rawCode = userPreferences.customUserScriptCode.trim()
@@ -447,6 +479,7 @@ class WebPageClient(
             view.evaluateJavascript(blobHookJs.provideJs(), null)
             injectBackgroundAudioEnabler(view)
             injectCustomUserScript(view)
+            applyAmoledDarkModeIfNeeded(view)
         }
 
 
@@ -1261,6 +1294,7 @@ class WebPageClient(
         //onPageFinishedDone = false
 
         injectCustomUserScript(view)
+        applyAmoledDarkModeIfNeeded(view)
         updateUrlIfNeeded(url)
     }
 
@@ -1289,6 +1323,7 @@ class WebPageClient(
         }
         if (view != null) {
             injectCustomUserScript(view)
+            applyAmoledDarkModeIfNeeded(view)
         }
         super.onPageCommitVisible(view, url)
     }

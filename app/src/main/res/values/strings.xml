@@ -903,4 +903,6 @@
     <string name="pref_title_source_code">Source code</string>
     <string name="immersive_scroll_mode">Immersive screen</string>
     <string name="immersive_scroll_mode_summary">Hide top toolbar and system bars when scrolling up in portrait and landscape (requires Unpinned top toolbar)</string>
+    <string name="amoled_dark_mode">AMOLED dark mode</string>
+    <string name="amoled_dark_mode_summary">Force pure black background (#000000) with high-contrast readable text on all websites</string>
 </resources>

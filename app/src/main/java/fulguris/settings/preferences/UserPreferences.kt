@@ -528,6 +528,8 @@ class UserPreferences @Inject constructor(
 
     var immersiveScrollEnabled by preferences.booleanPreference(IMMERSIVE_SCROLL_ENABLED, false)
 
+    var amoledDarkModeEnabled by preferences.booleanPreference(AMOLED_DARK_MODE_ENABLED, false)
+
 }
 
 
@@ -559,6 +561,7 @@ private const val BACKGROUND_AUDIO_PLAYBACK = "backgroundAudioPlayback"
 private const val CUSTOM_USER_SCRIPT_ENABLED = "customUserScriptEnabled"
 private const val CUSTOM_USER_SCRIPT_CODE = "customUserScriptCode"
 private const val IMMERSIVE_SCROLL_ENABLED = "immersiveScrollEnabled"
+private const val AMOLED_DARK_MODE_ENABLED = "amoledDarkModeEnabled"
 
 
 

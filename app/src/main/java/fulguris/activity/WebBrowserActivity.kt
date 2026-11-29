@@ -4216,12 +4216,46 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         container.addView(switchUserScript)
         container.addView(switchUserScriptDesc)
         container.addView(btnEditUserScript)
+        val switchAmoled = com.google.android.material.switchmaterial.SwitchMaterial(this).apply {
+            text = getString(R.string.amoled_dark_mode)
+            isChecked = userPreferences.amoledDarkModeEnabled
+            textSize = 16f
+            setPadding(0, (8 * density).toInt(), 0, 0)
+            setOnCheckedChangeListener { _, isChecked ->
+                userPreferences.amoledDarkModeEnabled = isChecked
+                tabsManager.allTabs.forEach { tab ->
+                    tab.webView?.let { wv ->
+                        if (isChecked) {
+                            tab.reload()
+                        } else {
+                            wv.evaluateJavascript(
+                                "(function(){var el=document.getElementById('fulguris-amoled-style');if(el)el.remove();})();",
+                                null
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val switchAmoledDesc = TextView(this).apply {
+            text = getString(R.string.amoled_dark_mode_summary)
+            textSize = 12.5f
+            alpha = 0.75f
+            setPadding(0, (2 * density).toInt(), 0, (12 * density).toInt())
+        }
+
         container.addView(switchImmersive)
         container.addView(switchImmersiveDesc)
+        container.addView(switchAmoled)
+        container.addView(switchAmoledDesc)
+
+        val scrollContainer = ScrollView(this).apply {
+            addView(container)
+        }
 
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.personal_settings)
-            .setView(container)
+            .setView(scrollContainer)
             .setNeutralButton(R.string.action_reset) { _, _ ->
                 userPreferences.pinTopToolbar = false
                 userPreferences.topToolbarHeightDp = 0
@@ -4229,6 +4263,13 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                 userPreferences.customUserScriptEnabled = false
                 userPreferences.customUserScriptCode = ""
                 userPreferences.immersiveScrollEnabled = false
+                userPreferences.amoledDarkModeEnabled = false
+                tabsManager.allTabs.forEach { tab ->
+                    tab.webView?.evaluateJavascript(
+                        "(function(){var el=document.getElementById('fulguris-amoled-style');if(el)el.remove();})();",
+                        null
+                    )
+                }
                 setFullscreenIfNeeded()
                 tabsManager.allTabs.forEach { tab ->
                     tab.webView?.setBackgroundMediaState(true)
