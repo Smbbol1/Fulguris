@@ -4733,9 +4733,21 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        cameraPhotoFile?.absolutePath?.let { outState.putString("camera_photo_file_path", it) }
+        cameraPhotoUri?.let { outState.putParcelable("camera_photo_uri", it) }
+        cameraPhotoPath?.let { outState.putString("camera_photo_path", it) }
+    }
+
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         Timber.d("onRestoreInstanceState")
         super.onRestoreInstanceState(savedInstanceState)
+        savedInstanceState.getString("camera_photo_file_path")?.let { path ->
+            cameraPhotoFile = java.io.File(path)
+        }
+        cameraPhotoUri = savedInstanceState.getParcelable("camera_photo_uri")
+        cameraPhotoPath = savedInstanceState.getString("camera_photo_path")
         tabsManager.shutdown()
     }
 
@@ -5629,7 +5641,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             } else {
                 val results: Array<Uri>? = if (resultCode == Activity.RESULT_OK) {
                     val clipData = intent?.clipData
-                    when {
+                    val rawUris: Array<Uri>? = when {
                         clipData != null && clipData.itemCount > 0 -> {
                             Array(clipData.itemCount) { index -> clipData.getItemAt(index).uri }
                         }
@@ -5641,15 +5653,40 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
                         }
                         else -> {
                             // If there is no data, return the FileProvider Uri where the camera wrote the photo
-                            val photoFile = cameraPhotoFile
-                            val photoUri = cameraPhotoUri
+                            val photoFile = cameraPhotoFile ?: cameraPhotoPath?.removePrefix("file:")?.let { java.io.File(it) }
+                            val photoUri = cameraPhotoUri ?: photoFile?.takeIf { it.exists() }?.let {
+                                androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", it)
+                            }
                             if (photoFile != null && photoUri != null && photoFile.exists() && photoFile.length() > 0L) {
                                 arrayOf(photoUri)
                             } else {
-                                cameraPhotoPath?.let { arrayOf(it.toUri()) }
+                                null
                             }
                         }
                     }
+                    rawUris?.map { uri ->
+                        if (uri.scheme == "content" && uri != cameraPhotoUri) {
+                            try {
+                                val tempDir = java.io.File(cacheDir, "shared_uploads").apply { mkdirs() }
+                                val mime = contentResolver.getType(uri)
+                                val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "jpg"
+                                val tempFile = java.io.File.createTempFile("UPLOAD_${System.currentTimeMillis()}_", ".$ext", tempDir)
+                                contentResolver.openInputStream(uri)?.use { input ->
+                                    tempFile.outputStream().use { output -> input.copyTo(output) }
+                                }
+                                if (tempFile.exists() && tempFile.length() > 0L) {
+                                    androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", tempFile)
+                                } else {
+                                    uri
+                                }
+                            } catch (e: Exception) {
+                                Timber.w(e, "Failed to copy selected content URI")
+                                uri
+                            }
+                        } else {
+                            uri
+                        }
+                    }?.toTypedArray()
                 } else {
                     null
                 }
@@ -5692,21 +5729,37 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             arrayOf(Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra("PhotoPath", cameraPhotoPath)
                 putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                clipData = android.content.ClipData.newRawUri("", photoUri)
                 addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                packageManager.queryIntentActivities(this, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY).forEach { resolveInfo ->
+                    grantUriPermission(
+                        resolveInfo.activityInfo.packageName,
+                        photoUri,
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
             })
         } catch (ex: Exception) {
             Timber.e(ex, "Unable to create Image File for camera")
             emptyArray()
         }
 
+        val galleryIntent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        val initialIntents = intentArray + arrayOf(galleryIntent)
+
         startActivityForResult(Intent(Intent.ACTION_CHOOSER).apply {
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            cameraPhotoUri?.let { clipData = android.content.ClipData.newRawUri("", it) }
             putExtra(Intent.EXTRA_INTENT, Intent(Intent.ACTION_GET_CONTENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "*/*"
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             })
             putExtra(Intent.EXTRA_TITLE, "Image Chooser")
-            putExtra(Intent.EXTRA_INITIAL_INTENTS, intentArray)
+            putExtra(Intent.EXTRA_INITIAL_INTENTS, initialIntents)
         }, FILE_CHOOSER_REQUEST_CODE)
     }
 

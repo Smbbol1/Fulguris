@@ -4,4 +4,6 @@
     <external-path name="external_files" path="."/>
     <external-files-path name="external_app_files" path="." />
     <cache-path name="camera_images" path="." />
+    <cache-path name="camera" path="camera/" />
+    <cache-path name="shared_uploads" path="shared_uploads/" />
 </paths>
