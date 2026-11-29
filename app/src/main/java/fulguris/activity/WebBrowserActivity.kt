@@ -369,7 +369,7 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
         checkView.evaluateJavascript(
             "(function(){var ok=false;document.querySelectorAll('video,audio').forEach(function(m){if((!m.paused&&!m.ended&&m.currentTime>0)||m.__fulgurisKeepPlaying)ok=true;});return ok?'1':'0';})();"
         ) { res ->
-            if (res == ""1"") {
+            if (res?.contains("1") == true) {
                 val tabTitle = tabsManager.allTabs.firstOrNull { it.webView === checkView }?.title ?: getString(R.string.app_name)
                 fulguris.service.BackgroundAudioService.startOrUpdate(this, tabTitle, true)
             } else if ((host?.childCount ?: 0) == 0) {
