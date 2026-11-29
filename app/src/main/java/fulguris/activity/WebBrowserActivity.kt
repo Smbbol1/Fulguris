@@ -337,7 +337,12 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
 
     private fun refreshAllParkedBackgroundWebViews() {
         val host = iBackgroundWebViewsContainer ?: return
-        if (!userPreferences.backgroundAudioPlayback) return
+        if (!userPreferences.backgroundAudioPlayback) {
+            for (i in host.childCount - 1 downTo 0) {
+                host.getChildAt(i)?.removeFromParent()
+            }
+            return
+        }
         for (i in host.childCount - 1 downTo 0) {
             val child = host.getChildAt(i) as? WebViewEx ?: continue
             if (!tabsManager.allTabs.any { it.webView === child }) {
@@ -347,13 +352,10 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 child.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, false)
             }
-            child.evaluateJavascript(
-                "(function(){var m=document.querySelector('video,audio');return m&&(!m.paused||m.__fulgurisKeepPlaying)?'1':'0';})();"
-            ) { res ->
-                if (res != "\"1\"" && child.parent === host) {
-                    child.removeFromParent()
-                }
+            if (child.visibility != View.VISIBLE) {
+                child.visibility = View.VISIBLE
             }
+            child.notifyMovedToBackground()
         }
     }
 
@@ -362,24 +364,27 @@ abstract class WebBrowserActivity : ThemedBrowserActivity(),
             view?.removeFromParent()
             return
         }
-        wv.removeFromParent()
         if (!userPreferences.backgroundAudioPlayback || !tabsManager.allTabs.any { it.webView === wv }) {
+            wv.removeFromParent()
             return
         }
         val host = iBackgroundWebViewsContainer ?: FrameLayout(this).apply {
-            alpha = 0.01f
+            alpha = 1.0f
+            translationX = -10000f
             isClickable = false
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(16, 16))
+            iBinding.webViewFrame.addView(this, 0, FrameLayout.LayoutParams(128, 128))
             iBackgroundWebViewsContainer = this
         }
         if (wv.parent !== host) {
-            host.addView(wv, FrameLayout.LayoutParams(16, 16))
+            wv.removeFromParent()
+            host.addView(wv, FrameLayout.LayoutParams(128, 128))
         }
         wv.visibility = View.VISIBLE
         wv.notifyMovedToBackground()
-        host.postDelayed({ refreshAllParkedBackgroundWebViews() }, 400)
+        host.post { refreshAllParkedBackgroundWebViews() }
+        host.postDelayed({ refreshAllParkedBackgroundWebViews() }, 350)
     }
 
     /**

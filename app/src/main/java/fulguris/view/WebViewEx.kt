@@ -417,7 +417,7 @@ class WebViewEx : WebView {
         injectBackgroundMediaScript()
         post {
             evaluateJavascript(
-                "(function(){window.__fulgurisBgMediaEnabled=true;document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused&&!m.ended)m.__fulgurisKeepPlaying=true;if(m.__fulgurisKeepPlaying&&m.paused&&!m.ended){var p=m.play();if(p&&p.catch)p.catch(function(){});}});})();",
+                "(function(){window.__fulgurisBgMediaEnabled=true;document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused&&!m.ended&&m.currentTime>0)m.__fulgurisKeepPlaying=true;if(m.__fulgurisKeepPlaying&&m.paused&&!m.ended){var p=m.play();if(p&&p.catch)p.catch(function(){});}});})();",
                 null
             )
         }
